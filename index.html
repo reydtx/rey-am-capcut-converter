@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REY AM TO CAPCUT</title>
+<style>
+body {
+  margin: 0;
+  padding: 25px;
+  background: #101014;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+.container {
+  max-width: 420px;
+  margin: 50px auto;
+  padding: 25px;
+  background: #202027;
+  border-radius: 20px;
+}
+h1 { color: #b58cff; }
+button {
+  padding: 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #a477ff;
+  color: white;
+  font-weight: bold;
+}
+input { margin: 20px 0; max-width: 100%; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>REY AM TO CAPCUT</h1>
+<p>Alight Motion XML Converter</p>
+<input type="file" id="xmlFile" accept=".xml">
+<br>
+<button onclick="analyzeXML()">ANALISIS XML</button>
+<p id="result">Pilih file XML terlebih dahulu.</p>
+</div>
+<script>
+function analyzeXML() {
+  const file = document.getElementById("xmlFile").files[0];
+  const result = document.getElementById("result");
+  if (!file) {
+    result.textContent = "Pilih file XML terlebih dahulu.";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const xml = new DOMParser().parseFromString(e.target.result, "text/xml");
+    if (xml.querySelector("parsererror")) {
+      result.textContent = "File XML tidak valid.";
+      return;
+    }
+    const report = {
+      file: file.name,
+      layers: xml.getElementsByTagName("layer").length,
+      keyframes: xml.getElementsByTagName("keyframe").length,
+      effects: xml.getElementsByTagName("effect").length,
+      media: xml.getElementsByTagName("media").length
+    };
+    result.textContent = "XML berhasil dibaca. Layer: " + report.layers +
+      ", Keyframe: " + report.keyframes +
+      ", Efek: " + report.effects +
+      ", Media: " + report.media;
+    const blob = new Blob([JSON.stringify(report, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "REY-XML-REPORT.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  reader.readAsText(file);
+}
+</script>
+</body>
+</html>
