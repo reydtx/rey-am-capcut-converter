@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REY AM TO CAPCUT</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#101014;color:white;font-family:Arial,sans-serif}
+h1{color:#8bbcff;font-size:25px}
+p{color:#bbb;line-height:1.5}
+.panel{background:#202027;border:1px solid #444;border-radius:14px;padding:18px;margin-top:20px}
+button,.filelabel{display:block;width:100%;padding:15px;margin-top:14px;border:0;border-radius:10px;background:#3979e8;color:white;font-size:16px;text-align:center}
+input{display:none}
+#status{margin-top:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+#result{line-height:1.8;color:#a9e6b1}
+</style>
+</head>
+<body>
+<h1>REY AM TO CAPCUT</h1>
+<p>Alight Motion XML Analyzer</p>
+
+<div class="panel">
+<h3>1. Pilih file XML</h3>
+<label class="filelabel" for="xmlFile">PILIH FILE XML</label>
+<input id="xmlFile" type="file" accept=".xml,text/xml,application/xml">
+<div id="status">Belum ada file dipilih.</div>
+</div>
+
+<div class="panel">
+<h3>2. Analisis XML</h3>
+<button id="analyze">ANALISIS XML</button>
+<div id="result"></div>
+</div>
+
+<div class="panel">
+<h3>3. Unduh laporan</h3>
+<button id="download" disabled>DOWNLOAD LAPORAN</button>
+</div>
+
+<script>
+let selectedFile=null;
+let report=null;
+
+const input=document.getElementById("xmlFile");
+const statusBox=document.getElementById("status");
+const resultBox=document.getElementById("result");
+const analyzeButton=document.getElementById("analyze");
+const downloadButton=document.getElementById("download");
+
+input.addEventListener("change",()=>{
+ selectedFile=input.files && input.files[0] ? input.files[0] : null;
+ report=null;
+ downloadButton.disabled=true;
+ resultBox.textContent="";
+ if(selectedFile){
+  statusBox.textContent="File dipilih: "+selectedFile.name+
+  "\nUkuran: "+selectedFile.size+" byte";
+ }else{
+  statusBox.textContent="Belum ada file dipilih.";
+ }
+});
+
+analyzeButton.addEventListener("click",async()=>{
+ if(!selectedFile){
+  statusBox.textContent="Pilih file XML terlebih dahulu.";
+  return;
+ }
+ try{
+  const content=await selectedFile.text();
+  const doc=new DOMParser().parseFromString(content,"application/xml");
+  if(doc.querySelector("parsererror")){
+   throw new Error("Format XML tidak valid atau tidak bisa dibaca.");
+  }
+  const all=[...doc.getElementsByTagName("*")];
+  const count=(names)=>all.filter(el=>names.includes(el.localName.toLowerCase())).length;
+  report={
+   file:selectedFile.name,
+   size:selectedFile.size,
+   layers:count(["layer"]),
+   keyframes:count(["keyframe"]),
+   effects:count(["effect"]),
+   media:count(["media","image","video","audio"]),
+   analyzedAt:new Date().toISOString(),
+   note:"Ini laporan analisis XML, bukan proyek CapCut hasil konversi."
+  };
+  resultBox.textContent=
+   "Analisis berhasil!\n"+
+   "Nama file: "+report.file+"\n"+
+   "Layer: "+report.layers+"\n"+
+   "Keyframe: "+report.keyframes+"\n"+
+   "Efek: "+report.effects+"\n"+
+   "Media: "+report.media;
+  downloadButton.disabled=false;
+ }catch(error){
+  resultBox.textContent="Gagal membaca XML: "+error.message;
+ }
+});
+
+downloadButton.addEventListener("click",()=>{
+ if(!report)return;
+ const blob=new Blob([JSON.stringify(report,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="rey-xml-report.json";
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+</script>
+</body>
+</html>
